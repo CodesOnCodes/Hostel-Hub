@@ -17,19 +17,29 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const { data } = await authService.login({ email, password });
-      login(data.tokens, data.user);
-      toast.success("Welcome back!");
-      navigate(`/${data.user.role}`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Invalid credentials");
-    } finally {
-      setLoading(false);
-    }
-  };
+  e.preventDefault();
+  setLoading(true);
+  try {
+  const { data } = await authService.login({ email, password });
+  
+  // Extract tokens regardless of whether they are in a 'tokens' object or flat
+  const tokens = data.tokens || { access: data.access, refresh: data.refresh };
+  const user = data.user || data; // Use data.user, or the whole object if it's flat
+
+  login(tokens, user);
+  toast.success("Welcome back!");
+  
+  // Ensure we navigate to a lowercase role
+  const targetRole = user.role?.toLowerCase() || 'student';
+  navigate(`/${targetRole}`);
+
+  } catch (err: any) {
+    console.error("Login Error:", err); // <-- ADD THIS
+    toast.error(err.response?.data?.message || "Invalid credentials");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
